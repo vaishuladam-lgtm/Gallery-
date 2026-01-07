@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Secure Photo & Video Gallery</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+}
+
+/* LOGIN */
+.login-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+}
+.login-card {
+    background: white;
+    color: black;
+    padding: 40px;
+    border-radius: 16px;
+    width: 300px;
+    text-align: center;
+}
+.login-card input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 15px;
+}
+.login-card button {
+    width: 100%;
+    padding: 10px;
+    background: #667eea;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+/* GALLERY */
+.gallery-container {
+    padding: 30px;
+}
+.gallery-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+.photo-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+}
+.photo-wrapper {
+    position: relative;
+    padding-bottom: 70%;
+}
+.photo-wrapper img,
+.photo-wrapper iframe {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.photo-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,0.3);
+}
+.photo-overlay button {
+    font-size: 20px;
+    padding: 10px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+}
+
+/* FULLSCREEN */
+.fullscreen-viewer {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+}
+.fullscreen-viewer img,
+.fullscreen-viewer iframe {
+    width: 90%;
+    height: 90vh;
+}
+.fullscreen-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    font-size: 30px;
+    background: white;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    width: 45px;
+    height: 45px;
+}
+
+.hidden {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="login-container">
+    <div class="login-card">
+        <h2>🔒 Gallery Login</h2>
+        <p>Password = current time (HH:MM)</p>
+        <input id="password" type="text" placeholder="Enter password">
+        <button onclick="login()">Login</button>
+        <p id="error" style="color:red;"></p>
+    </div>
+</div>
+
+<!-- GALLERY -->
+<div id="galleryPage" class="gallery-container hidden">
+    <div class="gallery-header">
+        <h1>📸 Photo & Video Gallery</h1>
+        <button onclick="logout()">Logout</button>
+    </div>
+    <div id="galleryGrid" class="gallery-grid"></div>
+</div>
+
+<!-- FULLSCREEN -->
+<div id="fullscreenViewer" class="fullscreen-viewer hidden">
+    <button class="fullscreen-close" onclick="closeFullscreen()">×</button>
+</div>
+
+<script>
+/* =======================
+   GALLERY DATA
+======================= */
+const galleryItems = [
+    { type: "image", url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb" },
+    { type: "video", url: "https://www.youtube.com/embed/9bZkp7q19f0" },
+    { type: "image", url: "https://images.unsplash.com/photo-1498050108023-c5249f4df085" },
+    { type: "video", url: "https://www.youtube.com/embed/l482T0yNkeo" }
+];
+
+let currentIndex = 0;
+
+/* =======================
+   LOGIN LOGIC
+======================= */
+function login() {
+    const input = document.getElementById("password").value;
+    const now = new Date();
+    const time = String(now.getHours()).padStart(2,'0') + ":" +
+                 String(now.getMinutes()).padStart(2,'0');
+
+    if (input === time) {
+        document.getElementById("loginPage").classList.add("hidden");
+        document.getElementById("galleryPage").classList.remove("hidden");
+        renderGallery();
+    } else {
+        document.getElementById("error").innerText = "Wrong password";
+    }
+}
+
+function logout() {
+    document.getElementById("galleryPage").classList.add("hidden");
+    document.getElementById("loginPage").classList.remove("hidden");
+}
+
+/* =======================
+   GALLERY RENDER
+======================= */
+function renderGallery() {
+    const grid = document.getElementById("galleryGrid");
+    grid.innerHTML = "";
+
+    galleryItems.forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "photo-card";
+
+        if (item.type === "image") {
+            card.innerHTML = `
+                <div class="photo-wrapper">
+                    <img src="${item.url}">
+                    <div class="photo-overlay">
+                        <button onclick="openFullscreen(${index})">⛶</button>
+                    </div>
+                </div>`;
+        } else {
+            card.innerHTML = `
+                <div class="photo-wrapper">
+                    <iframe src="${item.url}" allowfullscreen></iframe>
+                    <div class="photo-overlay">
+                        <button onclick="openFullscreen(${index})">▶</button>
+                    </div>
+                </div>`;
+        }
+
+        grid.appendChild(card);
+    });
+}
+
+/* =======================
+   FULLSCREEN VIEW
+======================= */
+function openFullscreen(index) {
+    currentIndex = index;
+    const viewer = document.getElementById("fullscreenViewer");
+    viewer.innerHTML = `<button class="fullscreen-close" onclick="closeFullscreen()">×</button>`;
+
+    const item = galleryItems[index];
+
+    if (item.type === "image") {
+        viewer.innerHTML += `<img src="${item.url}">`;
+    } else {
+        viewer.innerHTML += `
+            <iframe src="${item.url}?autoplay=1"
+                allow="autoplay; fullscreen"
+                allowfullscreen>
+            </iframe>`;
+    }
+
+    viewer.classList.remove("hidden");
+}
+
+function closeFullscreen() {
+    const viewer = document.getElementById("fullscreenViewer");
+    viewer.classList.add("hidden");
+    viewer.innerHTML = `<button class="fullscreen-close" onclick="closeFullscreen()">×</button>`;
+}
+</script>
+
+</body>
+</html>
